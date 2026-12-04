@@ -4,7 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { HttpClient } from '@angular/common/http';
 import { ActionStatusComponent } from './action-status.component';
-import { Row, Page, createAction, money, date, label, detail } from './ui';
+import { Row, Page, createAction, money, quantity, date, label, detail } from './ui';
 @Component({
   standalone: true,
   imports: [FormsModule, RouterLink, ActionStatusComponent],
@@ -149,8 +149,8 @@ export class ContactsComponent {
   }
 
   private downloadSuppliersCsv(rows: Row[]): void {
-    const headers = ['Empresa','Representante comercial','Telefone','WhatsApp','E-mail','Cidade','Endereço','Produtos','Marcas','Pedido mínimo','Preços e descontos por quantidade','Condições de pagamento','Prazo de entrega','Valor/condições do frete','Política de troca','Garantia','Ativo'];
-    const keys = ['name','representativeName','phone','whatsapp','email','city','address','products','brands','minimumOrder','quantityDiscount','paymentTerms','deliveryTime','freightTerms','returnPolicy','warrantyPolicy','active'];
+    const headers = ['Empresa','Representante comercial','Telefone','WhatsApp','E-mail','Rua','Número','Bairro','CEP','Cidade','UF','Endereço complementar','Produtos vinculados','Marcas','Pedido mínimo','Preços e descontos por quantidade','Condições de pagamento','Prazo de entrega','Valor/condições do frete','Política de troca','Garantia','Ativo'];
+    const keys = ['name','representativeName','phone','whatsapp','email','addressStreet','addressNumber','addressDistrict','postalCode','city','state','address','products','brands','minimumOrder','quantityDiscount','paymentTerms','deliveryTime','freightTerms','returnPolicy','warrantyPolicy','active'];
     const escapeCell = (value: unknown) => {
       let text = String(value ?? '');
       // Evita que planilhas interpretem dados do cadastro como fórmulas.

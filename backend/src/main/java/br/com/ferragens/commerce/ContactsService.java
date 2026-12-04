@@ -60,17 +60,26 @@ public class ContactsService {
         String brandPattern = likePattern(brand);
         String from = " FROM party WHERE store_id=? AND kind=? AND lower(name) LIKE ? ESCAPE '\\'"
                 + " AND (?='' OR lower(coalesce(city,'')) LIKE ? ESCAPE '\\')"
-                + " AND (?='' OR lower(coalesce(brands,'')) LIKE ? ESCAPE '\\')";
+                + " AND (?='' OR lower(coalesce(brands,'')) LIKE ? ESCAPE '\\' OR EXISTS ("
+                + "SELECT 1 FROM supplier_offer o JOIN product p ON p.id=o.product_id "
+                + "WHERE o.store_id=party.store_id AND o.supplier_id=party.id AND o.active "
+                + "AND (lower(coalesce(o.brand,'')) LIKE ? ESCAPE '\\' "
+                + "OR lower(coalesce(p.brand,'')) LIKE ? ESCAPE '\\')))"; 
         String columns = "SELECT id,name,email,phone,document,"
                 + "COALESCE(NULLIF(concat_ws(', ',NULLIF(address_street,''),NULLIF(address_number,''),"
                 + "NULLIF(address_district,''),NULLIF(city,''),NULLIF(state,''),NULLIF(postal_code,'')),''),address) AS address,"
                 + "address_street,address_number,address_district,postal_code,state,active,representative_name,"
-                + "whatsapp,city,products,brands,minimum_order,quantity_discount,payment_terms,delivery_time,"
+                + "whatsapp,city,"
+                + "COALESCE(NULLIF(concat_ws(', ',NULLIF(products,''),"
+                + "(SELECT string_agg(DISTINCT p.name, ', ' ORDER BY p.name) FROM supplier_offer o "
+                + "JOIN product p ON p.id=o.product_id WHERE o.supplier_id=party.id "
+                + "AND o.store_id=party.store_id AND o.active)),''),'') AS products,"
+                + "brands,minimum_order,quantity_discount,payment_terms,delivery_time,"
                 + "freight_terms,return_policy,warranty_policy";
         return db.page(columns + from + " ORDER BY name,id", "SELECT count(*)" + from, page, size,
                 actor.storeId(), kind, pattern,
                 city == null || city.isBlank() ? "" : city.trim(), cityPattern,
-                brand == null || brand.isBlank() ? "" : brand.trim(), brandPattern);
+                brand == null || brand.isBlank() ? "" : brand.trim(), brandPattern, brandPattern, brandPattern);
     }
 
     private String likePattern(String value) {
@@ -204,6 +213,32 @@ public class ContactsService {
                             + " DESC LIMIT 100",
                         id,
                         actor.storeId()));
+        if ("SUPPLIER".equals(kind)) {
+            var offers = db.rows(
+                    "SELECT o.id,o.product_id,p.code AS product_code,p.name AS product_name,"
+                            + "p.brand AS product_brand,o.brand AS supplier_brand,"
+                            + "o.supplier_product_code,o.unit_cost,o.minimum_order_quantity,"
+                            + "o.quoted_at,o.valid_until,o.delivery_days,o.freight_cost,o.active "
+                            + "FROM supplier_offer o JOIN product p ON p.id=o.product_id "
+                            + "WHERE o.store_id=? AND o.supplier_id=? "
+                            + "ORDER BY o.active DESC,p.name,o.quoted_at DESC,o.id",
+                    actor.storeId(), id);
+            for (var offer : offers) {
+                offer.put("tiers", db.rows(
+                        "SELECT id,minimum_quantity,unit_cost FROM supplier_offer_tier "
+                                + "WHERE offer_id=? ORDER BY minimum_quantity",
+                        Db.id(offer, "id")));
+            }
+            result.put("supplierOffers", offers);
+            result.put("purchaseOrders", db.rows(
+                    "SELECT id,status,total,due_date,note,freight_cost,created_at "
+                            + "FROM purchase_order WHERE store_id=? AND supplier_id=? "
+                            + "ORDER BY created_at DESC LIMIT 100",
+                    actor.storeId(), id));
+        } else {
+            result.put("supplierOffers", List.of());
+            result.put("purchaseOrders", List.of());
+        }
         return result;
     }
 }

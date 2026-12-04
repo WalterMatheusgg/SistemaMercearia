@@ -181,6 +181,61 @@
           </table>
         </div>
       }
+      @if (kind === 'SUPPLIER') {
+        <h3>Produtos vinculados e cotações</h3>
+        @if ((person['supplierOffers'] || []).length) {
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Produto</th><th>Marca</th><th>Código fornecedor</th><th>Preço base</th><th>Pedido mínimo</th><th>Frete</th><th>Prazo</th><th>Faixas por quantidade</th><th>Situação</th></tr></thead>
+              <tbody>
+                @for (offer of person['supplierOffers']; track offer.id) {
+                  <tr>
+                    <td><strong>{{ offer.productName }}</strong><small>{{ offer.productCode }}</small></td>
+                    <td>{{ offer.supplierBrand || offer.productBrand || '—' }}</td>
+                    <td>{{ offer.supplierProductCode || '—' }}</td>
+                    <td>{{ money(offer.unitCost) }}</td>
+                    <td>{{ quantity(offer.minimumOrderQuantity) }}</td>
+                    <td>{{ money(offer.freightCost) }}</td>
+                    <td>{{ offer.deliveryDays == null ? 'Não informado' : offer.deliveryDays + ' dias' }}</td>
+                    <td>
+                      @if ((offer.tiers || []).length) {
+                        @for (tier of offer.tiers; track tier.id) {
+                          <small>A partir de {{ quantity(tier.minimumQuantity) }}: {{ money(tier.unitCost) }}</small>
+                        }
+                      } @else { — }
+                    </td>
+                    <td>{{ offer.active ? 'Ativa' : 'Inativa' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty">Nenhum produto vinculado por cotação. Cadastre uma cotação em Compras e recebimentos para criar o vínculo.</p>
+        }
+        <h3>Histórico de pedidos de compra</h3>
+        @if ((person['purchaseOrders'] || []).length) {
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Data</th><th>Pedido</th><th>Status</th><th>Vencimento</th><th>Produtos + frete</th><th>Observação</th></tr></thead>
+              <tbody>
+                @for (purchase of person['purchaseOrders']; track purchase.id) {
+                  <tr>
+                    <td>{{ date(purchase.createdAt) }}</td>
+                    <td>{{ purchase.id }}</td>
+                    <td>{{ label(purchase.status) }}</td>
+                    <td>{{ date(purchase.dueDate) }}</td>
+                    <td>{{ money(purchase.total) }} + {{ money(purchase.freightCost) }}</td>
+                    <td>{{ purchase.note || '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty">Nenhum pedido de compra registrado para este fornecedor.</p>
+        }
+      }
       @if (person['accounts']) {
         <h3>Contas vinculadas (últimas 100)</h3>
         <div class="scroll">

@@ -43,6 +43,50 @@ class ContactsIntegrationTest {
     }
 
     @Test
+    void supplierProfileShowsLinkedProductsPriceTiersAndPurchaseHistory() {
+        var supplierProfile = contacts.save(actor, UUID.randomUUID(), "SUPPLIER", null,
+                new ContactsService.Contact(
+                        "Fornecedor com catálogo", null, null, null, null,
+                        "Rua das Ferragens", "10", "Centro", "70000-000", "DF", true,
+                        "Representante", "(61) 99999-0000", "Brasília",
+                        "Ferramentas", "", "R$ 300,00", null, "Pix",
+                        "2 dias", "Frete R$ 20,00", "Troca em 7 dias", "Garantia do fabricante"));
+        UUID supplierId = UUID.fromString(supplierProfile.get("id").toString());
+        UUID productId = UUID.randomUUID();
+        db.jdbc.update(
+                "INSERT INTO product(id,code,name,description,category_id,base_unit_code,cost,price,brand) "
+                        + "VALUES(?,?,?,?,?,'UN',10,18,'Vonder')",
+                productId, "LINK-" + productId.toString().substring(0, 12),
+                "Alicate universal 8 polegadas", "Alicate de uso geral",
+                UUID.fromString("00000000-0000-0000-0000-000000000101"));
+        UUID offerId = UUID.randomUUID();
+        db.jdbc.update(
+                "INSERT INTO supplier_offer(id,store_id,supplier_id,product_id,brand,unit_cost,"
+                        + "minimum_order_quantity,quoted_at,freight_cost,active,created_by) "
+                        + "VALUES(?,?,?,?,?,8,1,CURRENT_DATE,15,true,?)",
+                offerId, Db.STORE, supplierId, productId, "Vonder", actor.userId());
+        db.jdbc.update(
+                "INSERT INTO supplier_offer_tier(id,offer_id,minimum_quantity,unit_cost) VALUES(?,?,10,7.50)",
+                UUID.randomUUID(), offerId);
+        db.jdbc.update(
+                "INSERT INTO purchase_order(id,store_id,supplier_id,supplier_name,status,total,due_date,note,created_by,freight_cost) "
+                        + "VALUES(?,?,?,'Fornecedor com catálogo','OPEN',80,CURRENT_DATE,'Pedido de teste',?,15)",
+                UUID.randomUUID(), Db.STORE, supplierId, actor.userId());
+
+        var listed = contacts.list(actor, "SUPPLIER", "Fornecedor com catálogo", "", "Vonder", 0, 20);
+        var listedSupplier = (Map<?, ?>) ((List<?>) listed.get("content")).get(0);
+        assertThat(listedSupplier.get("products").toString()).contains("Alicate universal 8 polegadas");
+
+        var detail = contacts.detail(actor, supplierId, "SUPPLIER");
+        var offers = (List<?>) detail.get("supplierOffers");
+        assertThat(offers).hasSize(1);
+        var offer = (Map<?, ?>) offers.get(0);
+        assertThat(offer.get("productName")).isEqualTo("Alicate universal 8 polegadas");
+        assertThat((List<?>) offer.get("tiers")).hasSize(1);
+        assertThat((List<?>) detail.get("purchaseOrders")).hasSize(1);
+    }
+
+    @Test
     void supplierProfileSupportsStructuredAddressFiltersAndSafeDeactivation() {
         var saved = contacts.save(actor, UUID.randomUUID(), "SUPPLIER", null,
                 new ContactsService.Contact(
