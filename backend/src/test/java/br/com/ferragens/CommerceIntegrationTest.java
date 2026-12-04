@@ -723,8 +723,10 @@ class CommerceIntegrationTest {
 
         contacts.deactivate(actor, UUID.randomUUID(), id, "SUPPLIER");
         assertThat(contacts.detail(actor, id, "SUPPLIER").get("active")).isEqualTo(false);
-        assertThat(contacts.list(actor, "SUPPLIER", "Fornecedor", "", "", 0, 20).get("totalElements"))
-                .isEqualTo(1);
+        var inactiveSupplier = contacts.list(actor, "SUPPLIER", "Fornecedor", "Brasília", "Vonder", 0, 20);
+        assertThat((List<?>) inactiveSupplier.get("content")).hasSize(1);
+        assertThat(((Map<?, ?>) ((List<?>) inactiveSupplier.get("content")).get(0)).get("active"))
+                .isEqualTo(false);
     }
 
 }
