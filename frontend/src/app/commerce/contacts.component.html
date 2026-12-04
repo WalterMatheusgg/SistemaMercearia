@@ -24,11 +24,11 @@
   @if (open) {
     <section class="panel">
       <h2>{{ editing ? 'Editar cadastro' : 'Novo cadastro' }}</h2>
-      <p class="muted">Nenhum campo obrigatório. Dados faltantes podem ser informados posteriormente.</p>
+      <p class="muted">Informe os dados comerciais disponíveis. O histórico de compras permanece vinculado ao cadastro.</p>
       <form (ngSubmit)="save()" #contactForm="ngForm">
         <fieldset [disabled]="action.locked()">
           <div class="grid">
-            <label>Nome (opcional)<input [(ngModel)]="form.name" name="name" maxlength="160" placeholder="Se vazio, gera um nome provisório" /></label
+            <label>Nome da empresa<input [(ngModel)]="form.name" name="name" maxlength="160" [required]="kind === 'SUPPLIER'" /></label>
             ><label
               >E-mail<input
                 [(ngModel)]="form.email"
@@ -41,12 +41,12 @@
                 [(ngModel)]="form.document"
                 name="document"
                 maxlength="30" /></label
-            ><label class="wide"
-              >Endereço<textarea
-                [(ngModel)]="form.address"
-                name="address"
-                maxlength="500"
-              ></textarea></label
+            ><label>Rua<input [(ngModel)]="form.addressStreet" name="addressStreet" maxlength="160" /></label>
+            <label>Número<input [(ngModel)]="form.addressNumber" name="addressNumber" maxlength="30" /></label>
+            <label>Bairro<input [(ngModel)]="form.addressDistrict" name="addressDistrict" maxlength="120" /></label>
+            <label>CEP<input [(ngModel)]="form.postalCode" name="postalCode" maxlength="12" placeholder="00000-000" /></label>
+            <label>Estado (UF)<input [(ngModel)]="form.state" name="state" maxlength="2" /></label>
+            <label class="wide">Complemento / endereço anterior<textarea [(ngModel)]="form.address" name="address" maxlength="500"></textarea></label
             ><label class="inline"
               ><input type="checkbox" [(ngModel)]="form.active" name="active" />Ativo</label
             >
@@ -56,7 +56,7 @@
             <h3>Informações comerciais do fornecedor</h3>
             <div class="grid">
               <label>Representante comercial<input [(ngModel)]="form.representativeName" name="representativeName" maxlength="160" /></label>
-              <label>WhatsApp<input [(ngModel)]="form.whatsapp" name="whatsapp" maxlength="40" placeholder="(DDD) 99999-9999" /></label>
+              <label>WhatsApp<input [(ngModel)]="form.whatsapp" name="whatsapp" type="tel" maxlength="20" placeholder="(61) 99999-9999" /></label>
               <label>Cidade<input [(ngModel)]="form.city" name="city" maxlength="120" /></label>
               <label>Produtos comercializados<input [(ngModel)]="form.products" name="products" maxlength="1000" /></label>
               <label>Marcas disponíveis<input [(ngModel)]="form.brands" name="brands" maxlength="1000" /></label>
@@ -79,7 +79,12 @@
     </section>
   }
   <form class="toolbar" (ngSubmit)="page = 0; load()">
-    <label>Pesquisar nome<input [(ngModel)]="query" name="query" /></label><button>Buscar</button>
+    <label>Pesquisar nome<input [(ngModel)]="query" name="query" /></label>
+    @if (kind === 'SUPPLIER') {
+      <label>Filtrar cidade<input [(ngModel)]="cityFilter" name="cityFilter" /></label>
+      <label>Filtrar marca<input [(ngModel)]="brandFilter" name="brandFilter" /></label>
+    }
+    <button>Buscar</button>
   </form>
   <section class="panel">
     <div class="scroll contacts-table">
@@ -101,13 +106,15 @@
                 ><small>{{ row['address'] }}</small>
               </td>
               <td>
-                {{ row['representativeName'] || '—' }}<small>{{ row['phone'] }} · WhatsApp {{ row['whatsapp'] || '—' }} · {{ row['email'] || '' }}</small><small>{{ row['city'] || '' }}</small>
+                {{ row['representativeName'] || '—' }}<small>{{ row['phone'] || 'Telefone não informado' }} · {{ row['email'] || '' }}</small><small>{{ row['city'] || '' }}</small>
+                @if (whatsappUrl(row['whatsapp']); as whatsapp) { <a [href]="whatsapp" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a> }
               </td>
               <td>{{ row['document'] || '—' }}</td>
               <td>{{ row['active'] ? 'Ativo' : 'Inativo' }}</td>
               <td>
                 <button (click)="edit(row)" [disabled]="action.locked()">Editar</button
                 ><button (click)="history(row)">Histórico</button>
+                @if (row['active'] && canManageMaterials()) { <button type="button" (click)="deactivate(row)" [disabled]="action.locked()">Desativar</button> }
               </td>
             </tr>
           }
@@ -121,7 +128,9 @@
           <div class="contact-copy"><strong>{{row['name']}}</strong>
             <small>{{row['phone'] || row['email'] || 'Contato não informado'}}</small></div>
           <div class="contact-buttons"><button type="button" (click)="edit(row)" [disabled]="action.locked()">Editar</button>
-            <button type="button" (click)="history(row)">Histórico</button></div>
+            <button type="button" (click)="history(row)">Histórico</button>
+            @if (row['active'] && canManageMaterials()) { <button type="button" (click)="deactivate(row)" [disabled]="action.locked()">Desativar</button> }
+          </div>
         </article>
       }
     </div>

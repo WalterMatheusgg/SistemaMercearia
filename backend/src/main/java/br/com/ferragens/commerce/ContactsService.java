@@ -27,6 +27,11 @@ public class ContactsService {
             @Size(max = 40) String phone,
             @Size(max = 30) String document,
             @Size(max = 500) String address,
+            @Size(max = 160) String addressStreet,
+            @Size(max = 30) String addressNumber,
+            @Size(max = 120) String addressDistrict,
+            @Size(max = 12) String postalCode,
+            @Size(max = 2) String state,
             boolean active,
             @Size(max = 160) String representativeName,
             @Size(max = 40) String whatsapp,
@@ -48,24 +53,29 @@ public class ContactsService {
     }
 
     @Transactional(readOnly = true)
-    public Map<String, Object> list(Actor actor, String kind, String query, int page, int size) {
+    public Map<String, Object> list(Actor actor, String kind, String query, String city, String brand, int page, int size) {
         kind(kind);
-        String pattern =
-                "%"
-                        + (query == null ? "" : query.trim().toLowerCase(Locale.ROOT))
-                                .replace("\\", "\\\\")
-                                .replace("%", "\\%")
-                                .replace("_", "\\_")
-                        + "%";
-        String from = " FROM party WHERE store_id=? AND kind=? AND lower(name) LIKE ? ESCAPE '\\'";
-        return db.page(
-                "SELECT id,name,email,phone,document,address,active,representative_name,whatsapp,city,products,brands,minimum_order,quantity_discount,payment_terms,delivery_time,freight_terms,return_policy,warranty_policy" + from + " ORDER BY name,id",
-                "SELECT count(*)" + from,
-                page,
-                size,
-                actor.storeId(),
-                kind,
-                pattern);
+        String pattern = likePattern(query);
+        String cityPattern = likePattern(city);
+        String brandPattern = likePattern(brand);
+        String from = " FROM party WHERE store_id=? AND kind=? AND lower(name) LIKE ? ESCAPE '\\'"
+                + " AND (?='' OR lower(coalesce(city,'')) LIKE ? ESCAPE '\\')"
+                + " AND (?='' OR lower(coalesce(brands,'')) LIKE ? ESCAPE '\\')";
+        String columns = "SELECT id,name,email,phone,document,"
+                + "COALESCE(NULLIF(concat_ws(', ',NULLIF(address_street,''),NULLIF(address_number,''),"
+                + "NULLIF(address_district,''),NULLIF(city,''),NULLIF(state,''),NULLIF(postal_code,'')),''),address) AS address,"
+                + "address_street,address_number,address_district,postal_code,state,active,representative_name,"
+                + "whatsapp,city,products,brands,minimum_order,quantity_discount,payment_terms,delivery_time,"
+                + "freight_terms,return_policy,warranty_policy";
+        return db.page(columns + from + " ORDER BY name,id", "SELECT count(*)" + from, page, size,
+                actor.storeId(), kind, pattern,
+                city == null || city.isBlank() ? "" : city.trim(), cityPattern,
+                brand == null || brand.isBlank() ? "" : brand.trim(), brandPattern);
+    }
+
+    private String likePattern(String value) {
+        return "%" + (value == null ? "" : value.trim().toLowerCase(Locale.ROOT))
+                .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
     }
 
     public Map<String, Object> save(Actor actor, UUID key, String kind, UUID id, Contact body) {
@@ -78,6 +88,8 @@ public class ContactsService {
                         body,
                         () -> {
                             UUID target = id == null ? UUID.randomUUID() : id;
+                            if (kind.equals("SUPPLIER") && (body.name() == null || body.name().isBlank()))
+                                throw new BusinessRuleException("Informe o nome da empresa fornecedora.");
                             String name = body.name() != null && !body.name().isBlank()
                                     ? body.name().trim()
                                     : id == null
@@ -88,8 +100,8 @@ public class ContactsService {
                             if (id == null)
                                 db.jdbc.update(
                                         "INSERT INTO"
-                                            + " party(id,store_id,kind,name,email,phone,document,address,active,representative_name,whatsapp,city,products,brands,minimum_order,quantity_discount,payment_terms,delivery_time,freight_terms,return_policy,warranty_policy)"
-                                            + " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                                            + " party(id,store_id,kind,name,email,phone,document,address,address_street,address_number,address_district,postal_code,state,active,representative_name,whatsapp,city,products,brands,minimum_order,quantity_discount,payment_terms,delivery_time,freight_terms,return_policy,warranty_policy)"
+                                            + " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                                         target,
                                         actor.storeId(),
                                         kind,
@@ -98,6 +110,11 @@ public class ContactsService {
                                         Db.optional(body.phone(), 40),
                                         Db.optional(body.document(), 30),
                                         Db.optional(body.address(), 500),
+                                        Db.optional(body.addressStreet(), 160),
+                                        Db.optional(body.addressNumber(), 30),
+                                        Db.optional(body.addressDistrict(), 120),
+                                        Db.optional(body.postalCode(), 12),
+                                        body.state() == null || body.state().isBlank() ? null : body.state().trim().toUpperCase(Locale.ROOT),
                                         body.active(),
                                         Db.optional(body.representativeName(), 160), Db.optional(body.whatsapp(), 40),
                                         Db.optional(body.city(), 120), Db.optional(body.products(), 1000),
@@ -114,13 +131,18 @@ public class ContactsService {
                                         kind);
                                 db.jdbc.update(
                                         "UPDATE party SET"
-                                            + " name=?,email=?,phone=?,document=?,address=?,active=?,representative_name=?,whatsapp=?,city=?,products=?,brands=?,minimum_order=?,quantity_discount=?,payment_terms=?,delivery_time=?,freight_terms=?,return_policy=?,warranty_policy=?,updated_at=now()"
+                                            + " name=?,email=?,phone=?,document=?,address=?,address_street=?,address_number=?,address_district=?,postal_code=?,state=?,active=?,representative_name=?,whatsapp=?,city=?,products=?,brands=?,minimum_order=?,quantity_discount=?,payment_terms=?,delivery_time=?,freight_terms=?,return_policy=?,warranty_policy=?,updated_at=now()"
                                             + " WHERE id=?",
                                         name,
                                         Db.optional(body.email(), 254),
                                         Db.optional(body.phone(), 40),
                                         Db.optional(body.document(), 30),
                                         Db.optional(body.address(), 500),
+                                        Db.optional(body.addressStreet(), 160),
+                                        Db.optional(body.addressNumber(), 30),
+                                        Db.optional(body.addressDistrict(), 120),
+                                        Db.optional(body.postalCode(), 12),
+                                        body.state() == null || body.state().isBlank() ? null : body.state().trim().toUpperCase(Locale.ROOT),
                                         body.active(),
                                         Db.optional(body.representativeName(), 160), Db.optional(body.whatsapp(), 40),
                                         Db.optional(body.city(), 120), Db.optional(body.products(), 1000),
@@ -139,11 +161,30 @@ public class ContactsService {
         return detail(actor, result, kind);
     }
 
+    public Map<String, Object> deactivate(Actor actor, UUID key, UUID id, String kind) {
+        kind(kind);
+        gate.run(actor, key, "contact-deactivate:" + kind + ":" + id, Map.of("id", id), () -> {
+            var row = db.one("SELECT name,active FROM party WHERE id=? AND store_id=? AND kind=? FOR UPDATE",
+                    id, actor.storeId(), kind);
+            if (!Boolean.TRUE.equals(row.get("active"))) return id;
+            db.jdbc.update("UPDATE party SET active=false,updated_at=now() WHERE id=? AND store_id=? AND kind=?",
+                    id, actor.storeId(), kind);
+            db.audit(actor, "CONTACT_DEACTIVATED", id, kind + ": " + row.get("name"));
+            return id;
+        });
+        return detail(actor, id, kind);
+    }
+
     @Transactional(readOnly = true)
     public Map<String, Object> detail(Actor actor, UUID id, String kind) {
         var result =
                 db.one(
-                        "SELECT id,kind,name,email,phone,document,address,active,representative_name,whatsapp,city,products,brands,minimum_order,quantity_discount,payment_terms,delivery_time,freight_terms,return_policy,warranty_policy FROM party WHERE"
+                        "SELECT id,kind,name,email,phone,document,"
+                                + "COALESCE(NULLIF(concat_ws(', ',NULLIF(address_street,''),NULLIF(address_number,''),"
+                                + "NULLIF(address_district,''),NULLIF(city,''),NULLIF(state,''),NULLIF(postal_code,'')),''),address) AS address,"
+                                + "address_street,address_number,address_district,postal_code,state,active,representative_name,"
+                                + "whatsapp,city,products,brands,minimum_order,quantity_discount,payment_terms,delivery_time,"
+                                + "freight_terms,return_policy,warranty_policy FROM party WHERE
                                 + " id=? AND store_id=? AND kind=?",
                         id,
                         actor.storeId(),

@@ -58,10 +58,12 @@ public class CommerceController {
             Authentication auth,
             @PathVariable String kind,
             @RequestParam(defaultValue = "") String query,
+            @RequestParam(defaultValue = "") String city,
+            @RequestParam(defaultValue = "") String brand,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         contactRole(auth, kind);
-        return contacts.list(actor(auth), kind, query, page, size);
+        return contacts.list(actor(auth), kind, query, city, brand, page, size);
     }
 
     @GetMapping("/contacts/{kind}/{id}")
@@ -90,6 +92,17 @@ public class CommerceController {
             @Valid @RequestBody ContactsService.Contact body) {
         contactRole(auth, kind);
         return contactView(auth, contacts.save(actor(auth), key, kind, id, body));
+    }
+
+    @PostMapping("/contacts/{kind}/{id}/deactivate")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    public Map<String, Object> deactivateContact(
+            Authentication auth,
+            @PathVariable String kind,
+            @PathVariable UUID id,
+            @RequestHeader("Idempotency-Key") UUID key) {
+        contactRole(auth, kind);
+        return contactView(auth, contacts.deactivate(actor(auth), key, id, kind));
     }
 
     @GetMapping("/sales")

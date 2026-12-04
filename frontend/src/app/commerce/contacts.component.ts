@@ -29,11 +29,13 @@ export class ContactsComponent {
   readonly date = date;
   readonly label = label;
   query = '';
+  cityFilter = '';
+  brandFilter = '';
   page = 0;
   total = 0;
   editing: string | null = null;
   open = false;
-  form = { name: '', email: '', phone: '', document: '', address: '', active: true, representativeName: '', whatsapp: '', city: '', products: '', brands: '', minimumOrder: '', quantityDiscount: '', paymentTerms: '', deliveryTime: '', freightTerms: '', returnPolicy: '', warrantyPolicy: '' };
+  form = { name: '', email: '', phone: '', document: '', address: '', addressStreet: '', addressNumber: '', addressDistrict: '', postalCode: '', state: '', active: true, representativeName: '', whatsapp: '', city: '', products: '', brands: '', minimumOrder: '', quantityDiscount: '', paymentTerms: '', deliveryTime: '', freightTerms: '', returnPolicy: '', warrantyPolicy: '' };
   constructor() {
     this.load();
   }
@@ -41,7 +43,7 @@ export class ContactsComponent {
     this.loading.set(true);
     this.http
       .get<Page>('/api/admin/contacts/' + this.kind, {
-        params: { query: this.query, page: this.page, size: 100 },
+        params: { query: this.query, city: this.cityFilter, brand: this.brandFilter, page: this.page, size: 100 },
       })
       .subscribe({
         next: (r) => {
@@ -63,6 +65,11 @@ export class ContactsComponent {
       phone: row?.['phone'] ?? '',
       document: row?.['document'] ?? '',
       address: row?.['address'] ?? '',
+      addressStreet: row?.['addressStreet'] ?? '',
+      addressNumber: row?.['addressNumber'] ?? '',
+      addressDistrict: row?.['addressDistrict'] ?? '',
+      postalCode: row?.['postalCode'] ?? '',
+      state: row?.['state'] ?? '',
       active: row?.['active'] ?? true,
       representativeName: row?.['representativeName'] ?? '', whatsapp: row?.['whatsapp'] ?? '', city: row?.['city'] ?? '', products: row?.['products'] ?? '', brands: row?.['brands'] ?? '', minimumOrder: row?.['minimumOrder'] ?? '', quantityDiscount: row?.['quantityDiscount'] ?? '', paymentTerms: row?.['paymentTerms'] ?? '', deliveryTime: row?.['deliveryTime'] ?? '', freightTerms: row?.['freightTerms'] ?? '', returnPolicy: row?.['returnPolicy'] ?? '', warrantyPolicy: row?.['warrantyPolicy'] ?? '',
     };
@@ -80,6 +87,19 @@ export class ContactsComponent {
     );
   }
 
+  whatsappUrl(value: unknown): string | null {
+    const digits = String(value ?? '').replace(/\\D/g, '');
+    if (!digits) return null;
+    const number = digits.startsWith('55') ? digits : '55' + digits;
+    return number.length >= 12 && number.length <= 13 ? 'https://wa.me/' + number : null;
+  }
+
+  deactivate(row: Row): void {
+    if (!row['active'] || this.action.locked()) return;
+    if (!window.confirm('Desativar este cadastro? O histórico de compras e movimentações será preservado.')) return;
+    this.action.submit('/api/admin/contacts/' + this.kind + '/' + row.id + '/deactivate', {}, () => this.load());
+  }
+
   exporting = false;
 
   exportSuppliers(): void {
@@ -89,7 +109,7 @@ export class ContactsComponent {
     const query = this.query;
     const loadPage = (page: number, expectedTotal?: number): void => {
       this.http.get<Page>('/api/admin/contacts/SUPPLIER', {
-        params: { query, page, size: 100 },
+        params: { query, city: this.cityFilter, brand: this.brandFilter, page, size: 100 },
       }).subscribe({
         next: (result) => {
           all.push(...result.content);
