@@ -16,6 +16,7 @@ export class ContactsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
   canManageMaterials(): boolean { return this.auth.currentUser()?.roles.some(r=>['OWNER','MANAGER','STOCKKEEPER'].includes(r)) ?? false; }
+  canManageContacts(): boolean { return this.auth.currentUser()?.roles.some(r=>['OWNER','MANAGER'].includes(r)) ?? false; }
   readonly action = createAction();
   readonly rows = signal<Row[]>([]);
   readonly selected = signal<Row | null>(null);
@@ -88,7 +89,7 @@ export class ContactsComponent {
   }
 
   whatsappUrl(value: unknown): string | null {
-    const digits = String(value ?? '').replace(/\\D/g, '');
+    const digits = String(value ?? '').replace(/\D/g, '');
     if (!digits) return null;
     const number = digits.startsWith('55') ? digits : '55' + digits;
     return number.length >= 12 && number.length <= 13 ? 'https://wa.me/' + number : null;

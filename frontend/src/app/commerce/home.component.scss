@@ -98,3 +98,16 @@
 @media(max-width:1020px){.hero-graphic{right:-25px;opacity:.35}.hero-text{max-width:660px}}
 @media(max-width:680px){.command-hero{min-height:0;padding:25px 20px}.command-hero h1{font-size:31px}.hero-graphic{opacity:.17;right:-95px}.hero-controls{margin-right:0}.hero-controls a,.hero-controls button{font-size:11px}.briefing-detail{display:block}.briefing-detail>p{margin:10px 0}}
 @media(prefers-reduced-motion:reduce){.hero-ring,.hero-particle,.briefing-detail{animation:none}}
+
+
+.top-selling { margin-top: 1.25rem; }
+.top-selling ol { display: grid; gap: .85rem; margin: 0; padding-left: 1.4rem; }
+.top-selling li { padding-left: .25rem; }
+.top-selling-label { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .35rem; }
+.top-selling-label strong { min-width: 0; overflow-wrap: anywhere; }
+.top-selling-label span { white-space: nowrap; color: var(--muted, #64748b); }
+.top-selling-track { height: .55rem; border-radius: 999px; overflow: hidden; background: var(--surface-muted, #e2e8f0); }
+.top-selling-track span { display: block; height: 100%; border-radius: inherit; background: var(--accent, #2563eb); }
+@media (max-width: 600px) {
+  .top-selling-label { align-items: flex-start; flex-direction: column; gap: .15rem; }
+}

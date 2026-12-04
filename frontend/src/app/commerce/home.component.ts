@@ -11,6 +11,8 @@ import { UiIconComponent } from '../shared/ui-icon.component';
   templateUrl: './home.component.html',
   styleUrls: ['./ui.scss', './home.component.scss'],
 })
+type WeeklyProduct = { productId?: string; name: string; quantity: string | number; grossRevenue?: string | number };
+
 export class HomeComponent {
   readonly auth = inject(AuthService);
   private readonly http = inject(HttpClient);
@@ -19,6 +21,9 @@ export class HomeComponent {
   readonly updating = signal(false);
   readonly productsTotal = signal<number | null>(null);
   readonly lowStockTotal = signal<number | null>(null);
+  readonly supplierTotal = signal<number | null>(null);
+  readonly stockCostValue = signal<string | null>(null);
+  readonly weeklyProducts = signal<WeeklyProduct[]>([]);
   readonly todaySales = signal<number | null>(null);
   readonly todayRevenue = signal<string | null>(null);
   readonly lastUpdated = signal('');
@@ -41,6 +46,7 @@ export class HomeComponent {
     const canProducts = this.has(['OWNER','MANAGER','STOCKKEEPER']);
     const canInventory = this.has(['OWNER','MANAGER','STOCKKEEPER','SELLER','CASHIER']);
     const canReports = this.has(['OWNER','MANAGER','FINANCE']);
+    const canSuppliers = this.has(['OWNER','MANAGER','STOCKKEEPER','FINANCE']);
     const products$ = canProducts
       ? this.http.get<{ totalElements: number }>('/api/admin/products', { params: { active: 'true', size: 1 } }).pipe(catchError(() => { this.summaryError.set('Alguns indicadores não foram carregados. Tente Atualizar dados.'); return of(null); }))
       : of(null);
@@ -55,12 +61,23 @@ export class HomeComponent {
       ? this.http.get<{ sales: number; revenue: string }>('/api/admin/reports',
           { params: { start: this.todayLocal(), end: this.todayLocal() } }).pipe(catchError(() => { this.summaryError.set('Alguns indicadores não foram carregados. Tente Atualizar dados.'); return of(null); }))
       : of(null);
-    forkJoin({ products: products$, lowStock: lowStock$, report: report$ }).subscribe({
+    const weekly$ = canReports
+      ? this.http.get<{ products: WeeklyProduct[]; stockCostValue: string }>('/api/admin/reports',
+          { params: { start: this.daysAgoLocal(6), end: this.todayLocal() } }).pipe(catchError(() => { this.summaryError.set('Alguns indicadores não foram carregados. Tente Atualizar dados.'); return of(null); }))
+      : of(null);
+    const suppliers$ = canSuppliers
+      ? this.http.get<{ totalElements: number }>('/api/admin/contacts/SUPPLIER', { params: { page: 0, size: 1 } })
+          .pipe(catchError(() => { this.summaryError.set('Alguns indicadores não foram carregados. Tente Atualizar dados.'); return of(null); }))
+      : of(null);
+    forkJoin({ products: products$, lowStock: lowStock$, report: report$, weekly: weekly$, suppliers: suppliers$ }).subscribe({
       next: (result) => {
         this.productsTotal.set(result.products?.totalElements ?? null);
         this.lowStockTotal.set(result.lowStock?.totalElements ?? null);
         this.todaySales.set(result.report?.sales ?? null);
         this.todayRevenue.set(result.report?.revenue ?? null);
+        this.supplierTotal.set(result.suppliers?.totalElements ?? null);
+        this.stockCostValue.set(result.weekly?.stockCostValue ?? null);
+        this.weeklyProducts.set(result.weekly?.products?.slice(0, 10) ?? []);
         this.lastUpdated.set(new Intl.DateTimeFormat('pt-BR', { timeStyle: 'short' }).format(new Date()));
         this.updating.set(false);
       },
@@ -71,10 +88,26 @@ export class HomeComponent {
     });
   }
 
-  private todayLocal(): string {
-    const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+  private dateLocal(date: Date): string {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
     const part = (type: string) => parts.find((p) => p.type === type)!.value;
     return part('year') + '-' + part('month') + '-' + part('day');
+  }
+
+  private todayLocal(): string { return this.dateLocal(new Date()); }
+
+  private daysAgoLocal(days: number): string {
+    return this.dateLocal(new Date(Date.now() - days * 24 * 60 * 60 * 1000));
+  }
+
+  formattedStockValue(): string {
+    const value = this.stockCostValue();
+    return value === null ? '—' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(value));
+  }
+
+  topProductWidth(quantity: string | number): number {
+    const max = Math.max(1, ...this.weeklyProducts().map(product => Number(product.quantity) || 0));
+    return Math.max(3, Math.min(100, (Number(quantity) || 0) / max * 100));
   }
 
   formattedRevenue(): string {

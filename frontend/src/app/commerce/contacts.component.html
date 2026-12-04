@@ -56,7 +56,7 @@
             <h3>Informações comerciais do fornecedor</h3>
             <div class="grid">
               <label>Representante comercial<input [(ngModel)]="form.representativeName" name="representativeName" maxlength="160" /></label>
-              <label>WhatsApp<input [(ngModel)]="form.whatsapp" name="whatsapp" type="tel" maxlength="20" placeholder="(61) 99999-9999" /></label>
+              <label>WhatsApp<input [(ngModel)]="form.whatsapp" name="whatsapp" type="tel" inputmode="tel" pattern="[0-9()+ .-]{8,20}" maxlength="20" placeholder="(61) 99999-9999" /></label>
               <label>Cidade<input [(ngModel)]="form.city" name="city" maxlength="120" /></label>
               <label>Produtos comercializados<input [(ngModel)]="form.products" name="products" maxlength="1000" /></label>
               <label>Marcas disponíveis<input [(ngModel)]="form.brands" name="brands" maxlength="1000" /></label>
@@ -114,7 +114,7 @@
               <td>
                 <button (click)="edit(row)" [disabled]="action.locked()">Editar</button
                 ><button (click)="history(row)">Histórico</button>
-                @if (row['active'] && canManageMaterials()) { <button type="button" (click)="deactivate(row)" [disabled]="action.locked()">Desativar</button> }
+                @if (row['active'] && canManageContacts()) { <button type="button" (click)="deactivate(row)" [disabled]="action.locked()">Desativar</button> }
               </td>
             </tr>
           }
@@ -129,7 +129,7 @@
             <small>{{row['phone'] || row['email'] || 'Contato não informado'}}</small></div>
           <div class="contact-buttons"><button type="button" (click)="edit(row)" [disabled]="action.locked()">Editar</button>
             <button type="button" (click)="history(row)">Histórico</button>
-            @if (row['active'] && canManageMaterials()) { <button type="button" (click)="deactivate(row)" [disabled]="action.locked()">Desativar</button> }
+            @if (row['active'] && canManageContacts()) { <button type="button" (click)="deactivate(row)" [disabled]="action.locked()">Desativar</button> }
           </div>
         </article>
       }

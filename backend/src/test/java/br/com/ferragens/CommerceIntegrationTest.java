@@ -41,6 +41,7 @@ class CommerceIntegrationTest {
     @Autowired SalesService sales;
     @Autowired PurchasingService purchases;
     @Autowired SupplierOffersService supplierOffers;
+    @Autowired ContactsService contacts;
     @Autowired FinanceService finance;
     @Autowired CashService cash;
     @Autowired CatalogService catalog;
@@ -701,4 +702,29 @@ class CommerceIntegrationTest {
     private String productCode() {
         return Db.text(db.one("SELECT code FROM product WHERE id=?", product), "code");
     }
+    @Test
+    void supplierProfileSupportsStructuredAddressFiltersAndSafeDeactivation() {
+        var saved = contacts.save(actor, UUID.randomUUID(), "SUPPLIER", null,
+                new ContactsService.Contact(
+                        "Fornecedor Estruturado", null, "(61) 3333-4444", null, null,
+                        "Avenida Central", "123", "Asa Norte", "70000-000", "DF", true,
+                        "Representante Comercial", "(61) 99999-8888", "Brasília",
+                        "Parafusos e ferramentas", "Tramontina, Vonder", "R$ 500,00",
+                        "1-9: R$ 10,00; 10+: R$ 8,50", "Pix ou boleto 30 dias",
+                        "3 dias úteis", "Grátis acima de R$ 1.000,00",
+                        "Troca em até 7 dias", "Garantia conforme fabricante"));
+        UUID id = UUID.fromString(saved.get("id").toString());
+        assertThat(saved.get("addressStreet")).isEqualTo("Avenida Central");
+        assertThat(saved.get("addressNumber")).isEqualTo("123");
+        assertThat(saved.get("state").toString().trim()).isEqualTo("DF");
+
+        var filtered = contacts.list(actor, "SUPPLIER", "Fornecedor", "Brasília", "Vonder", 0, 20);
+        assertThat((List<?>) filtered.get("content")).hasSize(1);
+
+        contacts.deactivate(actor, UUID.randomUUID(), id, "SUPPLIER");
+        assertThat(contacts.detail(actor, id, "SUPPLIER").get("active")).isEqualTo(false);
+        assertThat(contacts.list(actor, "SUPPLIER", "Fornecedor", "", "", 0, 20).get("totalElements"))
+                .isEqualTo(1);
+    }
+
 }

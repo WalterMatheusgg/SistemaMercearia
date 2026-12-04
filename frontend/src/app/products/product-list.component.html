@@ -232,6 +232,11 @@
                 <mat-error>Use até duas casas decimais.</mat-error>
               }
             </mat-form-field>
+            <div class="margin-preview wide-field" aria-live="polite">
+              <span>Margem estimada por unidade</span>
+              <strong>{{ marginValue() }}</strong>
+              <small>{{ marginPercent() }}</small>
+            </div>
             <mat-form-field appearance="outline" class="wide-field">
               <mat-label>Observações</mat-label>
               <textarea matInput formControlName="description" rows="3" maxlength="2000"

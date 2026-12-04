@@ -84,6 +84,24 @@ export class ProductListComponent implements OnInit, OnDestroy {
     price: ['', Validators.pattern(/^(?:\d+(?:[.,]\d{1,2})?)?$/)],
   });
 
+  private numericAmount(value: string): number {
+    const parsed = Number(String(value ?? '').trim().replace(',', '.'));
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  marginValue(): string {
+    const cost = this.numericAmount(this.form.controls.cost.value);
+    const price = this.numericAmount(this.form.controls.price.value);
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(price - cost);
+  }
+
+  marginPercent(): string {
+    const cost = this.numericAmount(this.form.controls.cost.value);
+    const price = this.numericAmount(this.form.controls.price.value);
+    if (cost <= 0) return 'Informe um custo maior que zero para calcular o percentual.';
+    return ((price - cost) / cost * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
+  }
+
   canManageReferences(): boolean {
     return this.auth.currentUser()?.roles.some(role => ['OWNER','MANAGER'].includes(role)) ?? false;
   }

@@ -29,14 +29,39 @@
     @if (has(['OWNER','MANAGER','STOCKKEEPER'])) {
       <a routerLink="/admin/products" class="metric-tile"><span>Produtos ativos</span><strong>{{ productsTotal() ?? '—' }}</strong><small>Consultar materiais</small></a>
     }
+    @if (has(['OWNER','MANAGER','STOCKKEEPER','FINANCE'])) {
+      <a routerLink="/admin/suppliers" class="metric-tile"><span>Fornecedores ativos</span><strong>{{ supplierTotal() ?? '—' }}</strong><small>Consultar fornecedores</small></a>
+    }
     @if (has(['OWNER','MANAGER','STOCKKEEPER','SELLER','CASHIER'])) {
       <a routerLink="/admin/inventory" class="metric-tile warning-tile"><span>Estoque abaixo do mínimo</span><strong>{{ lowStockTotal() ?? '—' }}</strong><small>Verificar reposição</small></a>
     }
     @if (has(['OWNER','MANAGER','FINANCE'])) {
       <a routerLink="/admin/reports" class="metric-tile"><span>Vendas de hoje</span><strong>{{ todaySales() ?? '—' }}</strong><small>Vendas confirmadas</small></a>
       <a routerLink="/admin/reports" class="metric-tile"><span>Total vendido hoje</span><strong class="money-value">{{ formattedRevenue() }}</strong><small>Não equivale a saldo em caixa</small></a>
+      <a routerLink="/admin/inventory" class="metric-tile"><span>Valor de custo do estoque</span><strong class="money-value">{{ formattedStockValue() }}</strong><small>Estimativa pelo custo médio atual</small></a>
     }
   </div>
+
+  @if (has(['OWNER','MANAGER','FINANCE'])) {
+    <section class="top-selling panel" aria-labelledby="top-selling-title">
+      <div class="section-top">
+        <div><p class="eyebrow">GIRO DE PRODUTOS</p><h2 id="top-selling-title">10 mais vendidos na semana</h2></div>
+        <a routerLink="/admin/reports">Ver relatório completo</a>
+      </div>
+      @if (weeklyProducts().length) {
+        <ol>
+          @for (product of weeklyProducts(); track product.productId || product.name) {
+            <li>
+              <div class="top-selling-label"><strong>{{ product.name }}</strong><span>{{ product.quantity }} vendidos</span></div>
+              <div class="top-selling-track"><span [style.width.%]="topProductWidth(product.quantity)"></span></div>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="empty-modules">Ainda não há vendas confirmadas no período.</p>
+      }
+    </section>
+  }
 
   <section class="workspace-panel" aria-labelledby="workspace-title">
     <div class="section-top">
