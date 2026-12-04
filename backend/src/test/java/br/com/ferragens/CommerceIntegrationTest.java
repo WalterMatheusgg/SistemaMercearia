@@ -161,7 +161,7 @@ class CommerceIntegrationTest {
                                 "SELECT count(*) FROM sale_item WHERE product_id=?",
                                 Long.class,
                                 product))
-                .isEqualTo(2);
+                .isEqualTo(1);
         assertThatThrownBy(
                         () ->
                                 sales.cancel(

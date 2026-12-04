@@ -16,7 +16,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import java.util.*;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 class ContactsIntegrationTest {
     private static final String SCHEMA = "contacts_" + UUID.randomUUID().toString().replace("-", "");
