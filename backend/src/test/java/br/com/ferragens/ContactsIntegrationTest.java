@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.*;
 
 import br.com.ferragens.auth.CurrentActorService.Actor;
 import br.com.ferragens.commerce.ContactsService;
+import br.com.ferragens.commerce.Db;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
