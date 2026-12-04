@@ -10,3 +10,7 @@
 .contact-copy strong{font-size:14px;color:#1f4136}.contact-copy small{font-size:12px;color:#778c80;overflow-wrap:anywhere}
 .contact-buttons{grid-column:1/-1;display:flex;gap:8px}.contact-buttons button{flex:1}
 }
+
+
+.brand-tags { display: flex; flex-wrap: wrap; align-content: flex-start; gap: .35rem; min-height: 1.5rem; }
+.brand-tag { display: inline-flex; align-items: center; border: 1px solid var(--border, #dbe2ea); border-radius: 999px; padding: .2rem .55rem; background: var(--surface-muted, #f8fafc); font-size: .78rem; }

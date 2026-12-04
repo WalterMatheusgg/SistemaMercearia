@@ -88,11 +88,28 @@ export class ContactsComponent {
     );
   }
 
+  maskBrazilianPhone(value: unknown): string {
+    let digits = String(value ?? '').replace(/\D/g, '');
+    if (digits.startsWith('55') && (digits.length === 12 || digits.length === 13)) digits = digits.slice(2);
+    digits = digits.slice(0, 11);
+    if (digits.length <= 2) return digits;
+    const ddd = digits.slice(0, 2);
+    const number = digits.slice(2);
+    if (number.length <= 4) return '(' + ddd + ') ' + number;
+    if (number.length <= 8) return '(' + ddd + ') ' + number.slice(0, 4) + '-' + number.slice(4);
+    return '(' + ddd + ') ' + number.slice(0, 5) + '-' + number.slice(5, 9);
+  }
+
+  brandTags(value: unknown): string[] {
+    return [...new Set(String(value ?? '').split(/[;,]/).map(item => item.trim()).filter(Boolean))];
+  }
+
   whatsappUrl(value: unknown): string | null {
     const digits = String(value ?? '').replace(/\D/g, '');
-    if (!digits) return null;
-    const number = digits.startsWith('55') ? digits : '55' + digits;
-    return number.length >= 12 && number.length <= 13 ? 'https://wa.me/' + number : null;
+    const local = digits.startsWith('55') ? digits.slice(2) : digits;
+    const allSame = local.length > 0 && local.split('').every(digit => digit === local[0]);
+    if (local.length < 10 || local.length > 11 || local.startsWith('00') || allSame) return null;
+    return 'https://wa.me/55' + local;
   }
 
   deactivate(row: Row): void {

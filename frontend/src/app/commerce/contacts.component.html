@@ -35,7 +35,7 @@
                 name="email"
                 type="email"
                 maxlength="254" /></label
-            ><label>Telefone<input [(ngModel)]="form.phone" name="phone" maxlength="40" /></label
+            ><label>Telefone<input [(ngModel)]="form.phone" name="phone" type="tel" inputmode="tel" pattern="[0-9()+ .-]{8,16}" maxlength="16" (ngModelChange)="form.phone = maskBrazilianPhone($event)" /></label
             ><label
               >CPF/CNPJ (opcional)<input
                 [(ngModel)]="form.document"
@@ -56,10 +56,13 @@
             <h3>Informações comerciais do fornecedor</h3>
             <div class="grid">
               <label>Representante comercial<input [(ngModel)]="form.representativeName" name="representativeName" maxlength="160" /></label>
-              <label>WhatsApp<input [(ngModel)]="form.whatsapp" name="whatsapp" type="tel" inputmode="tel" pattern="[0-9()+ .-]{8,20}" maxlength="20" placeholder="(61) 99999-9999" /></label>
+              <label>WhatsApp<input [(ngModel)]="form.whatsapp" name="whatsapp" type="tel" inputmode="tel" pattern="[0-9()+ .-]{8,16}" maxlength="16" placeholder="(61) 99999-9999" (ngModelChange)="form.whatsapp = maskBrazilianPhone($event)" /></label>
               <label>Cidade<input [(ngModel)]="form.city" name="city" maxlength="120" /></label>
               <label>Produtos comercializados<input [(ngModel)]="form.products" name="products" maxlength="1000" /></label>
-              <label>Marcas disponíveis<input [(ngModel)]="form.brands" name="brands" maxlength="1000" /></label>
+              <label>Marcas disponíveis (separe por vírgula)<input [(ngModel)]="form.brands" name="brands" maxlength="1000" /></label>
+              <div class="brand-tags" aria-label="Marcas selecionadas">
+                @for (brand of brandTags(form.brands); track brand) { <span class="brand-tag">{{ brand }}</span> }
+              </div>
               <label>Pedido mínimo<input [(ngModel)]="form.minimumOrder" name="minimumOrder" maxlength="200" placeholder="Valor ou quantidade mínima" /></label>
               <label class="wide">Preços e descontos por quantidade<textarea [(ngModel)]="form.quantityDiscount" name="quantityDiscount" maxlength="500"></textarea></label>
               <label>Condições de pagamento<input [(ngModel)]="form.paymentTerms" name="paymentTerms" maxlength="500" /></label>
