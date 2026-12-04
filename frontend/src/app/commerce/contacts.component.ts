@@ -27,6 +27,7 @@ export class ContactsComponent {
 
   readonly title = this.kind === 'CUSTOMER' ? 'Clientes' : 'Fornecedores';
   readonly money = money;
+  readonly quantity = quantity;
   readonly date = date;
   readonly label = label;
   query = '';
