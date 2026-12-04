@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.*;
 
 import br.com.ferragens.auth.CurrentActorService.Actor;
 import br.com.ferragens.commerce.ContactsService;
-import br.com.ferragens.shared.Db;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,12 +61,12 @@ class ContactsIntegrationTest {
         assertThat(saved.get("whatsapp")).isEqualTo("(61) 99999-8888");
         assertThat(saved.get("brands")).isEqualTo("Tramontina, Vonder");
         assertThat(saved.get("minimumOrder")).isEqualTo("R$ 500,00");
-        assertThat(saved.get("quantityDiscount")).contains("10+: R$ 8,50");
+        assertThat((String) saved.get("quantityDiscount")).contains("10+: R$ 8,50");
         assertThat(saved.get("paymentTerms")).isEqualTo("Pix ou boleto 30 dias");
         assertThat(saved.get("deliveryTime")).isEqualTo("3 dias úteis");
-        assertThat(saved.get("freightTerms")).contains("Grátis");
-        assertThat(saved.get("returnPolicy")).contains("7 dias");
-        assertThat(saved.get("warrantyPolicy")).contains("fabricante");
+        assertThat((String) saved.get("freightTerms")).contains("Grátis");
+        assertThat((String) saved.get("returnPolicy")).contains("7 dias");
+        assertThat((String) saved.get("warrantyPolicy")).contains("fabricante");
 
         var filtered = contacts.list(actor, "SUPPLIER", "Fornecedor", "Brasília", "Vonder", 0, 20);
         assertThat((List<?>) filtered.get("content")).hasSize(1);
