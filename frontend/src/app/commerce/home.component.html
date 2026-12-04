@@ -30,7 +30,7 @@
       <a routerLink="/admin/products" class="metric-tile"><span>Produtos ativos</span><strong>{{ productsTotal() ?? '—' }}</strong><small>Consultar materiais</small></a>
     }
     @if (has(['OWNER','MANAGER','STOCKKEEPER','FINANCE'])) {
-      <a routerLink="/admin/suppliers" class="metric-tile"><span>Fornecedores ativos</span><strong>{{ supplierTotal() ?? '—' }}</strong><small>Consultar fornecedores</small></a>
+      <a routerLink="/admin/suppliers" class="metric-tile"><span>Fornecedores cadastrados</span><strong>{{ supplierTotal() ?? '—' }}</strong><small>Consultar fornecedores</small></a>
     }
     @if (has(['OWNER','MANAGER','STOCKKEEPER','SELLER','CASHIER'])) {
       <a routerLink="/admin/inventory" class="metric-tile warning-tile"><span>Estoque abaixo do mínimo</span><strong>{{ lowStockTotal() ?? '—' }}</strong><small>Verificar reposição</small></a>
