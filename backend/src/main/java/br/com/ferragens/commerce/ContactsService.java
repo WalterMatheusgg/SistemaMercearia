@@ -184,7 +184,7 @@ public class ContactsService {
                                 + "NULLIF(address_district,''),NULLIF(city,''),NULLIF(state,''),NULLIF(postal_code,'')),''),address) AS address,"
                                 + "address_street,address_number,address_district,postal_code,state,active,representative_name,"
                                 + "whatsapp,city,products,brands,minimum_order,quantity_discount,payment_terms,delivery_time,"
-                                + "freight_terms,return_policy,warranty_policy FROM party WHERE
+                                + "freight_terms,return_policy,warranty_policy FROM party WHERE"
                                 + " id=? AND store_id=? AND kind=?",
                         id,
                         actor.storeId(),

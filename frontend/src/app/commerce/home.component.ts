@@ -5,14 +5,14 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { UiIconComponent } from '../shared/ui-icon.component';
 
+type WeeklyProduct = { productId?: string; name: string; quantity: string | number; grossRevenue?: string | number };
+
 @Component({
   standalone: true,
   imports: [RouterLink, UiIconComponent],
   templateUrl: './home.component.html',
   styleUrls: ['./ui.scss', './home.component.scss'],
 })
-type WeeklyProduct = { productId?: string; name: string; quantity: string | number; grossRevenue?: string | number };
-
 export class HomeComponent {
   readonly auth = inject(AuthService);
   private readonly http = inject(HttpClient);

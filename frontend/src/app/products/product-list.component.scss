@@ -148,3 +148,16 @@ td small { display: block; margin-top: 4px; color: #84919c; font-size: 11px; }
 .clear-catalog{border:1px solid #dbe8df;border-radius:9px;background:#f8fbf9;color:#397055;padding:10px 13px;min-height:42px;font-weight:750;font-size:12px}
 .review-label{color:#97692f!important;font-weight:750}
 @media(max-width:620px){.catalog-advanced>label:not(.catalog-review){max-width:none;flex:1 1 140px}.catalog-review,.clear-catalog{flex:1 1 140px}}
+
+
+.margin-preview {
+  display: grid;
+  gap: .2rem;
+  padding: .9rem 1rem;
+  border: 1px solid var(--border, #dbe2ea);
+  border-radius: .75rem;
+  background: var(--surface-muted, #f8fafc);
+}
+.margin-preview span { color: var(--muted, #64748b); font-size: .85rem; }
+.margin-preview strong { font-size: 1.2rem; font-weight: 700; }
+.margin-preview small { color: var(--muted, #64748b); }
